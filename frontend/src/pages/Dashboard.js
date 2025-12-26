@@ -12,7 +12,12 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+/**
+ * Dashboard Page
+ * Provides the main entry point for users to see their balances and network status.
+ */
 const Dashboard = () => {
+  // Extract necessary Web3 state and functions
   const { 
     account, 
     isConnected, 
@@ -22,10 +27,14 @@ const Dashboard = () => {
     network 
   } = useWeb3();
   
+  // Local state for token data that changes based on the connected account
   const [tokenBalance, setTokenBalance] = useState('0');
   const [tokenInfo, setTokenInfo] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  /**
+   * Fetches the user's token balance and general token information from the blockchain.
+   */
   const loadData = async () => {
     if (!isConnected) return;
     
@@ -43,15 +52,24 @@ const Dashboard = () => {
     }
   };
 
+  /**
+   * Automatically refresh data whenever the connection status or account changes.
+   */
   useEffect(() => {
     loadData();
   }, [isConnected, account]);
 
+  /**
+   * Utility to copy sensitive info like wallet addresses to the clipboard.
+   */
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
     toast.success('Copied to clipboard!');
   };
 
+  /**
+   * Helper to resolve Chain ID numbers to names for display.
+   */
   const getNetworkName = (chainId) => {
     switch (chainId) {
       case 1: return 'Ethereum Mainnet';
@@ -68,6 +86,7 @@ const Dashboard = () => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
   };
 
+  // Configuration for the metric cards at the top of the dashboard
   const stats = [
     {
       name: 'Token Balance',
@@ -99,6 +118,7 @@ const Dashboard = () => {
     },
   ];
 
+  /* UI Render: Show a "Connect Wallet" screen if the user is not logged in */
   if (!isConnected) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -124,9 +144,10 @@ const Dashboard = () => {
     );
   }
 
+  /* UI Render: Main Dashboard Content */
   return (
     <div className="space-y-8">
-      {/* Header */}
+      {/* Dashboard Welcome Header */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div className="flex items-center justify-between">
           <div>
@@ -144,6 +165,7 @@ const Dashboard = () => {
               <button
                 onClick={() => copyToClipboard(account)}
                 className="text-gray-400 hover:text-gray-600"
+                title="Copy Address"
               >
                 <Copy className="w-4 h-4" />
               </button>
@@ -152,7 +174,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Stats Grid */}
+      {/* Grid displaying summarized metrics (Balance, Supply, etc.) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat) => {
           const Icon = stat.icon;
@@ -190,7 +212,7 @@ const Dashboard = () => {
         })}
       </div>
 
-      {/* Token Information */}
+      {/* Detailed Technical Token Information (visible if contract data found) */}
       {tokenInfo && (
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Token Information</h2>
@@ -217,7 +239,7 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Quick Actions */}
+      {/* Shortcuts to major app features */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -236,10 +258,11 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Recent Activity */}
+      {/* List showing recent transactions or blockchain logs */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h2>
         <div className="space-y-4">
+          {/* Sample Activity: Token Reception */}
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="flex items-center">
               <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
@@ -256,6 +279,7 @@ const Dashboard = () => {
             </div>
           </div>
           
+          {/* Sample Activity: Staking Reward */}
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="flex items-center">
               <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
@@ -278,3 +302,4 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+

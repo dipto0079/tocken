@@ -3,13 +3,20 @@ import { ethers } from 'ethers';
 import detectEthereumProvider from '@metamask/detect-provider';
 import toast from 'react-hot-toast';
 
-// Import contract ABIs (you'll need to copy these from the artifacts folder)
+// Import contract ABIs (Application Binary Interfaces) which define how to interact with the smart contracts
 import TockenTokenABI from '../contracts/TockenToken.json';
 import TokenFactoryABI from '../contracts/TokenFactory.json';
 import StakingContractABI from '../contracts/StakingContract.json';
 
+/**
+ * Web3Context allows child components to access blockchain-related data and functions
+ * without passing props down manually at every level.
+ */
 const Web3Context = createContext();
 
+/**
+ * custom hook to use the Web3Context easily in functional components.
+ */
 export const useWeb3 = () => {
   const context = useContext(Web3Context);
   if (!context) {
@@ -18,23 +25,30 @@ export const useWeb3 = () => {
   return context;
 };
 
+/**
+ * Web3Provider Component
+ * Manages the connection to the Ethereum network and initialization of smart contracts.
+ */
 export const Web3Provider = ({ children }) => {
-  const [account, setAccount] = useState(null);
-  const [provider, setProvider] = useState(null);
-  const [signer, setSigner] = useState(null);
-  const [contracts, setContracts] = useState({});
-  const [isConnected, setIsConnected] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [network, setNetwork] = useState(null);
+  // Global State for Web3
+  const [account, setAccount] = useState(null);       // Current connected wallet address
+  const [provider, setProvider] = useState(null);     // Ethers provider for reading from the blockchain
+  const [signer, setSigner] = useState(null);         // Ethers signer for writing (sending transactions) to the blockchain
+  const [contracts, setContracts] = useState({});     // Object holding instances of our smart contracts
+  const [isConnected, setIsConnected] = useState(false); // Flag for wallet connection status
+  const [isLoading, setIsLoading] = useState(false);   // Loading state for async operations
+  const [network, setNetwork] = useState(null);       // Information about the current blockchain network
 
-  // Contract addresses (update these after deployment)
+  // Configuration for contract addresses - pulled from environment variables or defaults
   const CONTRACT_ADDRESSES = {
     TockenToken: process.env.REACT_APP_TOKEN_ADDRESS || "0x...",
     TokenFactory: process.env.REACT_APP_FACTORY_ADDRESS || "0x...",
     StakingContract: process.env.REACT_APP_STAKING_ADDRESS || "0x..."
   };
 
-  // Initialize Web3
+  /**
+   * Detects the Ethereum provider (like MetaMask) and sets up ethers.js instances.
+   */
   const initializeWeb3 = async () => {
     try {
       const ethereumProvider = await detectEthereumProvider();
@@ -44,13 +58,14 @@ export const Web3Provider = ({ children }) => {
         return false;
       }
 
+      // Initialize Ethers.js provider and signer
       const provider = new ethers.providers.Web3Provider(ethereumProvider);
       const signer = provider.getSigner();
       
       setProvider(provider);
       setSigner(signer);
 
-      // Get network info
+      // Fetch and store current network details (Chain ID, Name)
       const network = await provider.getNetwork();
       setNetwork(network);
 
@@ -62,7 +77,10 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
-  // Initialize contracts
+  /**
+   * Creates JavaScript instances of our smart contracts using their addresses and ABIs.
+   * This allows us to call contract functions like regular JS methods.
+   */
   const initializeContracts = async () => {
     if (!signer) return;
 
@@ -96,7 +114,9 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
-  // Connect wallet
+  /**
+   * Triggers the MetaMask connection popup and handles successful connection.
+   */
   const connectWallet = async () => {
     setIsLoading(true);
     try {
@@ -107,7 +127,7 @@ export const Web3Provider = ({ children }) => {
         return;
       }
 
-      // Request account access
+      // Request the user's accounts from MetaMask
       const accounts = await ethereumProvider.request({
         method: 'eth_requestAccounts'
       });
@@ -117,7 +137,7 @@ export const Web3Provider = ({ children }) => {
         setIsConnected(true);
         toast.success('Wallet connected successfully!');
         
-        // Initialize Web3 and contracts
+        // Setup Web3 and Contracts after getting the account
         await initializeWeb3();
         await initializeContracts();
       }
@@ -129,7 +149,9 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
-  // Disconnect wallet
+  /**
+   * Resets the local state to disconnect the UI from the wallet.
+   */
   const disconnectWallet = () => {
     setAccount(null);
     setProvider(null);
@@ -140,14 +162,16 @@ export const Web3Provider = ({ children }) => {
     toast.success('Wallet disconnected');
   };
 
-  // Switch network
+  /**
+   * Requests MetaMask to switch to a specific blockchain network.
+   */
   const switchNetwork = async (chainId) => {
     if (!provider) return;
 
     try {
       await provider.provider.request({
         method: 'wallet_switchEthereumChain',
-        params: [{ chainId: `0x${chainId.toString(16)}` }],
+        params: [{ chainId: `0x${chainId.toString(16)}` }], // Chain ID should be in hex
       });
     } catch (error) {
       console.error('Error switching network:', error);
@@ -155,7 +179,11 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
-  // Token functions
+  /* --- Token Interaction Functions --- */
+
+  /**
+   * Fetches the ERC20 token balance for a specific address.
+   */
   const getTokenBalance = async (address = account) => {
     if (!contracts.token || !address) return '0';
     
@@ -168,6 +196,9 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
+  /**
+   * Fetches metadata (Name, Symbol, Supplies) from the TockenToken contract.
+   */
   const getTokenInfo = async () => {
     if (!contracts.token) return null;
     
@@ -186,12 +217,15 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
+  /**
+   * Executes a token transfer transaction.
+   */
   const transferTokens = async (to, amount) => {
     if (!contracts.token) return false;
     
     try {
       const tx = await contracts.token.transfer(to, ethers.utils.parseEther(amount));
-      await tx.wait();
+      await tx.wait(); // Wait for the transaction to be mined
       toast.success('Transfer successful!');
       return true;
     } catch (error) {
@@ -201,6 +235,9 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
+  /**
+   * Mints new tokens to a specific address (requires MINTER_ROLE on-chain).
+   */
   const mintTokens = async (to, amount) => {
     if (!contracts.token) return false;
     
@@ -216,18 +253,23 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
-  // Factory functions
+  /* --- Factory Interaction Functions --- */
+
+  /**
+   * Deploys a new custom token through the TokenFactory.
+   */
   const deployNewToken = async (name, symbol, initialSupply) => {
     if (!contracts.factory) return null;
     
     try {
+      // Calculate the required deployment fee
       const fee = await contracts.factory.getDeploymentFee();
       const tx = await contracts.factory.deployToken(name, symbol, initialSupply, {
-        value: fee
+        value: fee // Send the fee with the transaction
       });
       const receipt = await tx.wait();
       
-      // Find the TokenDeployed event
+      // Parse the logs to find the address of the newly deployed token
       const event = receipt.events?.find(e => e.event === 'TokenDeployed');
       const tokenAddress = event?.args?.tokenAddress;
       
@@ -240,7 +282,11 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
-  // Staking functions
+  /* --- Staking Interaction Functions --- */
+
+  /**
+   * Retrieves staking statistics for the current user in a specific pool.
+   */
   const getStakingInfo = async (poolId) => {
     if (!contracts.staking) return null;
     
@@ -257,18 +303,21 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
+  /**
+   * Handles the two-step staking process: Approve tokens, then Stake.
+   */
   const stakeTokens = async (poolId, amount) => {
     if (!contracts.staking || !contracts.token) return false;
     
     try {
-      // First approve the staking contract
+      // Step 1: Approve the staking contract to take tokens on behalf of the user
       const approveTx = await contracts.token.approve(
         contracts.staking.address,
         ethers.utils.parseEther(amount)
       );
       await approveTx.wait();
       
-      // Then stake
+      // Step 2: Execute the stake function on the staking contract
       const stakeTx = await contracts.staking.stake(poolId, ethers.utils.parseEther(amount));
       await stakeTx.wait();
       
@@ -281,6 +330,9 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
+  /**
+   * Withdraws earned rewards from a staking pool.
+   */
   const claimRewards = async (poolId) => {
     if (!contracts.staking) return false;
     
@@ -296,9 +348,12 @@ export const Web3Provider = ({ children }) => {
     }
   };
 
-  // Listen for account changes
+  /**
+   * Set up listeners for wallet-level events like account or network changes.
+   */
   useEffect(() => {
     if (typeof window.ethereum !== 'undefined') {
+      // Update state when user switches accounts in MetaMask
       window.ethereum.on('accountsChanged', (accounts) => {
         if (accounts.length > 0) {
           setAccount(accounts[0]);
@@ -307,11 +362,13 @@ export const Web3Provider = ({ children }) => {
         }
       });
 
+      // Reload page when user switches networks to refresh data
       window.ethereum.on('chainChanged', () => {
         window.location.reload();
       });
     }
 
+    // Cleanup listeners on component unmount
     return () => {
       if (typeof window.ethereum !== 'undefined') {
         window.ethereum.removeAllListeners();
@@ -319,6 +376,7 @@ export const Web3Provider = ({ children }) => {
     };
   }, []);
 
+  // Provide all values and functions to the rest of the app
   const value = {
     account,
     provider,
@@ -346,3 +404,4 @@ export const Web3Provider = ({ children }) => {
     </Web3Context.Provider>
   );
 };
+

@@ -3,11 +3,17 @@ import { Link, useLocation } from 'react-router-dom';
 import { useWeb3 } from '../contexts/Web3Context';
 import { Wallet, Menu, X, Coins, Factory, TrendingUp, Home } from 'lucide-react';
 
+/**
+ * Navbar Component
+ * Provides top-level navigation and wallet connection status.
+ */
 const Navbar = () => {
+  // Pull Web3 state and functions from our custom hook
   const { account, isConnected, connectWallet, disconnectWallet, network, isLoading } = useWeb3();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const location = useLocation();
+  const [isMenuOpen, setIsMenuOpen] = useState(false); // Mobile menu toggle state
+  const location = useLocation(); // To track which page is currently active
 
+  // Configuration for the main navigation links
   const navigation = [
     { name: 'Dashboard', href: '/', icon: Home },
     { name: 'Token Management', href: '/token', icon: Coins },
@@ -15,6 +21,9 @@ const Navbar = () => {
     { name: 'Token Factory', href: '/factory', icon: Factory },
   ];
 
+  /**
+   * Helper function to convert Chain ID numbers into human-readable network names.
+   */
   const getNetworkName = (chainId) => {
     switch (chainId) {
       case 1: return 'Ethereum Mainnet';
@@ -26,6 +35,9 @@ const Navbar = () => {
     }
   };
 
+  /**
+   * Helper function to format long blockchain addresses for better UI display (e.g. 0x1234...abcd)
+   */
   const shortenAddress = (address) => {
     if (!address) return '';
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
@@ -35,8 +47,9 @@ const Navbar = () => {
     <nav className="bg-white shadow-lg border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
-          {/* Logo and Navigation */}
+          {/* Section: Logo and Navigation Links */}
           <div className="flex items-center">
+            {/* Branding / Logo */}
             <div className="flex-shrink-0 flex items-center">
               <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
                 <Coins className="w-5 h-5 text-white" />
@@ -44,7 +57,7 @@ const Navbar = () => {
               <span className="ml-2 text-xl font-bold text-gray-900">Tocken</span>
             </div>
             
-            {/* Desktop Navigation */}
+            {/* Desktop Link List */}
             <div className="hidden md:ml-10 md:flex md:space-x-8">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -67,9 +80,9 @@ const Navbar = () => {
             </div>
           </div>
 
-          {/* Wallet Connection */}
+          {/* Section: Wallet Connection and Network Info */}
           <div className="flex items-center space-x-4">
-            {/* Network Display */}
+            {/* Network Display (visible on small screens and above) */}
             {network && (
               <div className="hidden sm:flex items-center px-3 py-1 bg-gray-100 rounded-full text-xs text-gray-600">
                 <div className="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
@@ -77,7 +90,7 @@ const Navbar = () => {
               </div>
             )}
 
-            {/* Connect Wallet Button */}
+            {/* Connect Wallet Button logic */}
             {!isConnected ? (
               <button
                 onClick={connectWallet}
@@ -88,6 +101,7 @@ const Navbar = () => {
                 {isLoading ? 'Connecting...' : 'Connect Wallet'}
               </button>
             ) : (
+              // Display account and Disconnect button if connected
               <div className="flex items-center space-x-3">
                 <div className="hidden sm:flex items-center px-3 py-1 bg-green-100 rounded-full text-xs text-green-700">
                   <div className="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
@@ -102,7 +116,7 @@ const Navbar = () => {
               </div>
             )}
 
-            {/* Mobile menu button */}
+            {/* Mobile menu button (Hamburger icon) */}
             <div className="md:hidden">
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -119,7 +133,7 @@ const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile Navigation View (visible when isMenuOpen is true) */}
       {isMenuOpen && (
         <div className="md:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-white border-t border-gray-200">
@@ -160,3 +174,4 @@ const Navbar = () => {
 };
 
 export default Navbar;
+
