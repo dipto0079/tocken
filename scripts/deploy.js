@@ -1,56 +1,66 @@
 const { ethers } = require("hardhat");
 
+/**
+ * Main deployment script for the Tocken ecosystem contracts.
+ * This script deploys:
+ * 1. TockenToken (Main ERC20)
+ * 2. TokenFactory (Factory for users to create their own tokens)
+ * 3. StakingContract (Rewards system for token holders)
+ */
 async function main() {
   console.log("🚀 Starting deployment...");
 
-  // Get the deployer account
+  // Get the Ethereum account we are using to deploy (defined in hardhat.config.js)
   const [deployer] = await ethers.getSigners();
   console.log("📝 Deploying contracts with account:", deployer.address);
   console.log("💰 Account balance:", (await deployer.getBalance()).toString());
 
-  // Deploy TockenToken
+  /* --- Step 1: Deploy the Main Token --- */
   console.log("\n📦 Deploying TockenToken...");
   const TockenToken = await ethers.getContractFactory("TockenToken");
   const token = await TockenToken.deploy(
     "Tocken Token",
     "TKN",
-    deployer.address
+    deployer.address // Initial owner who gets the initial supply
   );
   await token.deployed();
   console.log("✅ TockenToken deployed to:", token.address);
 
-  // Deploy TokenFactory
+  /* --- Step 2: Deploy the Token Factory --- */
   console.log("\n🏭 Deploying TokenFactory...");
   const TokenFactory = await ethers.getContractFactory("TokenFactory");
   const factory = await TokenFactory.deploy();
   await factory.deployed();
   console.log("✅ TokenFactory deployed to:", factory.address);
 
-  // Deploy StakingContract
+  /* --- Step 3: Deploy the Staking Reward System --- */
   console.log("\n🏦 Deploying StakingContract...");
   const StakingContract = await ethers.getContractFactory("StakingContract");
   const staking = await StakingContract.deploy();
   await staking.deployed();
   console.log("✅ StakingContract deployed to:", staking.address);
 
-  // Create a staking pool
+  /* --- Step 4: Initial System Configuration --- */
+  // We create a default staking pool so the system is ready for immediate use.
   console.log("\n🏊 Creating staking pool...");
   const poolId = await staking.createPool(
-    token.address, // staking token
-    token.address, // reward token (same as staking token for simplicity)
-    ethers.utils.parseEther("100") // reward rate: 100 tokens per second
+    token.address, // staking token (what users deposit)
+    token.address, // reward token (what users earn - same as staking token for simplicity)
+    ethers.utils.parseEther("100") // reward rate: 100 tokens distributed per second among all stakers
   );
   console.log("✅ Staking pool created with ID:", poolId.toString());
 
-  // Grant minter role to factory for token creation
+  // Technical requirement: the Factory needs the MINTER_ROLE on the Token contract
+  // so it can successfully create (mint) new tokens when users request them.
   console.log("\n🔐 Setting up permissions...");
   const MINTER_ROLE = await token.MINTER_ROLE();
   await token.grantRole(MINTER_ROLE, factory.address);
   console.log("✅ Granted MINTER_ROLE to TokenFactory");
 
-  // Verify deployments
+  /* --- Step 5: Verification and Final Summary --- */
   console.log("\n🔍 Verifying deployments...");
   
+  // Fetch data directly from the newly deployed contracts to confirm they are working
   const tokenName = await token.name();
   const tokenSymbol = await token.symbol();
   const tokenTotalSupply = await token.totalSupply();
@@ -74,7 +84,7 @@ async function main() {
   console.log("   Pool 1 - Reward Rate:", ethers.utils.formatEther(poolInfo.rewardRate), "tokens/sec");
   console.log("   Address:", staking.address);
 
-  // Save deployment addresses
+  // Collate all deployment data into a single object
   const deploymentInfo = {
     network: hre.network.name,
     deployer: deployer.address,
@@ -89,7 +99,8 @@ async function main() {
   console.log("\n📄 Deployment Summary:");
   console.log(JSON.stringify(deploymentInfo, null, 2));
 
-  // Save to file
+  /* --- Step 6: Persist results to disk --- */
+  // Saving the addresses to a JSON file makes it easy for the frontend to find them.
   const fs = require("fs");
   const deploymentPath = `./deployments/${hre.network.name}.json`;
   
@@ -109,9 +120,11 @@ async function main() {
   console.log("4. Test the contracts using the provided test suite");
 }
 
+// Standard Hardhat pattern for running async scripts with error handling.
 main()
   .then(() => process.exit(0))
   .catch((error) => {
     console.error("❌ Deployment failed:", error);
     process.exit(1);
   });
+
